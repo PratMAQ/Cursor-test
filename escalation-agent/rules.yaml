@@ -1,0 +1,90 @@
+# Escalation routing rules for the Cursor escalation agent.
+# Edit these values to match your team's channels, Jira projects, and on-call rotation.
+
+guardrails:
+  # approval: draft escalation and wait for user confirmation before posting/creating tickets
+  # auto: execute escalation actions immediately
+  mode: approval
+  allowed_channels:
+    - dev-prod-issues
+    - dev-prod-issues-gronc
+    - dev-oncall
+
+sources:
+  # Channels the agent is allowed to read for escalation context
+  alert_channels:
+    - name: dev-prod-issues
+      description: Parent channel with alert links and reaction-based status
+    - name: dev-prod-issues-gronc
+      description: Thread discussions for production alerts
+
+severities:
+  P1:
+    label: Critical
+    jira_priority: Highest
+    slack_channels:
+      - dev-oncall
+    require_jira: true
+    notify_oncall: true
+  P2:
+    label: High
+    jira_priority: High
+    slack_channels:
+      - dev-oncall
+    require_jira: true
+    notify_oncall: false
+  P3:
+    label: Medium
+    jira_priority: Medium
+    slack_channels:
+      - dev-prod-issues-gronc
+    require_jira: false
+    notify_oncall: false
+
+routing:
+  # Route by alert domain or keyword. First match wins.
+  bidder:
+    keywords: [bidder, biddercache, budget]
+    slack_channels: [dev-oncall]
+    jira_project: OPS
+    mentions: []
+  des:
+    keywords: [des, dataenablement]
+    slack_channels: [dev-oncall]
+    jira_project: OPS
+    mentions: []
+  infra:
+    keywords: [vertica, diffcache, logworkflow, crmdata]
+    slack_channels: [dev-oncall]
+    jira_project: OPS
+    mentions: []
+  default:
+    slack_channels: [dev-prod-issues-gronc]
+    jira_project: OPS
+    mentions: []
+
+triggers:
+  # Conditions that qualify a thread for escalation
+  - type: severity
+    values: [P1, P2]
+  - type: reaction
+    value: escalated
+    description: Slack reaction on parent alert message
+  - type: no_response
+    threshold: 2h
+    description: No meaningful update in thread within threshold
+  - type: explicit_request
+    description: User or thread explicitly asks to escalate
+
+jira:
+  project: OPS
+  issue_type: Incident
+  default_labels:
+    - escalation-agent
+    - production-alert
+
+output:
+  # What the agent produces for each escalation
+  slack_summary: true
+  jira_ticket: true
+  thread_confirmation: true
