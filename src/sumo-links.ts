@@ -18,9 +18,11 @@ export function extractSumoUrls(
   text: string,
   allowedHosts: ReadonlySet<string>,
 ): string[] {
+  const slackLinks = Array.from(text.matchAll(SLACK_LINK), (match) => match[1]);
+  const textWithoutSlackLinks = text.replace(SLACK_LINK, " ");
   const candidates = [
-    ...Array.from(text.matchAll(SLACK_LINK), (match) => match[1]),
-    ...Array.from(text.matchAll(PLAIN_LINK), (match) => match[0]),
+    ...slackLinks,
+    ...Array.from(textWithoutSlackLinks.matchAll(PLAIN_LINK), (match) => match[0]),
   ];
 
   return [
